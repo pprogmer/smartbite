@@ -4,6 +4,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Serilog;
 using SmartBite.Contracts;
 
 namespace SmartBite.Client.Services;
@@ -163,12 +164,14 @@ public class ApiClient(HttpClient http)
         {
             response = await http.SendAsync(request, ct);
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException e)
         {
+            Log.Error(e, "No connection to the server for {Method} {Url}", method, url);
             throw new ApiException("Не вдалося з'єднатися із сервером. Спробуйте пізніше");
         }
         catch (TaskCanceledException) when (!ct.IsCancellationRequested)
         {
+            Log.Error("The server did not answer {Method} {Url} in time", method, url);
             throw new ApiException("Сервер не відповів вчасно. Спробуйте пізніше");
         }
 
@@ -180,9 +183,16 @@ public class ApiClient(HttpClient http)
         // A 401 on sign-in means wrong credentials; anywhere else it means the token has expired.
         if (response.StatusCode == HttpStatusCode.Unauthorized && url != "api/auth/login")
         {
+            Log.Warning("The token was rejected for {Method} {Url}", method, url);
             SessionExpired?.Invoke();
             throw new ApiException("Сеанс завершено. Увійдіть знову");
         }
+        Log.Warning(
+            "{Method} {Url} failed with {StatusCode}",
+            method,
+            url,
+            (int)response.StatusCode
+        );
         throw new ApiException(await ReadErrorAsync(response), response.StatusCode);
     }
 

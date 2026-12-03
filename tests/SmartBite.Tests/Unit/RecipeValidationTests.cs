@@ -114,6 +114,7 @@ public class RecipeValidationTests
     [InlineData("борошно")]
     // всередині слова є основа базового ("квасолі" містить "солі"), але це не базові інгредієнти
     [InlineData("квасоля")]
+    [InlineData("квасолі")]
     [InlineData("розсолу")]
     public void OtherIngredient_WithoutProductId_IsRejected(string name)
     {

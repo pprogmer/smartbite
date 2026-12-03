@@ -9,7 +9,11 @@ namespace SmartBite.Api.Controllers;
 /// <summary>Changes to entries return the updated day, so the summary is refreshed at once (US-5, US-9).</summary>
 [ApiController]
 [Route("api/diary")]
-public class DiaryController(SmartBiteDbContext db, DiaryService diary) : ControllerBase
+public class DiaryController(
+    SmartBiteDbContext db,
+    DiaryService diary,
+    ILogger<DiaryController> logger
+) : ControllerBase
 {
     /// <summary>Entries and summary for a date (today by default).</summary>
     [HttpGet]
@@ -29,6 +33,7 @@ public class DiaryController(SmartBiteDbContext db, DiaryService diary) : Contro
         db.DiaryEntries.Add(entry);
         await db.SaveChangesAsync();
 
+        logger.LogInformation("User {UserId} added diary entry {EntryId}", entry.UserId, entry.Id);
         return await diary.GetDayAsync(entry.UserId, entry.Date);
     }
 
@@ -43,6 +48,7 @@ public class DiaryController(SmartBiteDbContext db, DiaryService diary) : Contro
 
         Apply(entry, request);
         await db.SaveChangesAsync();
+        logger.LogInformation("User {UserId} changed diary entry {EntryId}", entry.UserId, id);
         return await diary.GetDayAsync(entry.UserId, entry.Date);
     }
 
@@ -57,6 +63,7 @@ public class DiaryController(SmartBiteDbContext db, DiaryService diary) : Contro
 
         db.DiaryEntries.Remove(entry);
         await db.SaveChangesAsync();
+        logger.LogInformation("User {UserId} deleted diary entry {EntryId}", entry.UserId, id);
         return await diary.GetDayAsync(entry.UserId, entry.Date);
     }
 
@@ -66,7 +73,11 @@ public class DiaryController(SmartBiteDbContext db, DiaryService diary) : Contro
         return db.DiaryEntries.SingleOrDefaultAsync(e => e.Id == id && e.UserId == userId);
     }
 
-    private ObjectResult NotFoundProblem() => Problem("Запис не знайдено", statusCode: 404);
+    private ObjectResult NotFoundProblem()
+    {
+        logger.LogWarning("User {UserId} asked for a missing diary entry", User.GetId());
+        return Problem("Запис не знайдено", statusCode: 404);
+    }
 
     private static void Apply(DiaryEntry entry, DiaryEntryRequest request)
     {

@@ -14,7 +14,11 @@ namespace SmartBite.Api.Controllers;
 [ApiController]
 [AllowAnonymous]
 [Route("api/auth")]
-public class AuthController(SmartBiteDbContext db, IConfiguration config) : ControllerBase
+public class AuthController(
+    SmartBiteDbContext db,
+    IConfiguration config,
+    ILogger<AuthController> logger
+) : ControllerBase
 {
     private readonly PasswordHasher<User> _hasher = new();
 
@@ -24,6 +28,7 @@ public class AuthController(SmartBiteDbContext db, IConfiguration config) : Cont
         var email = request.Email.Trim().ToLowerInvariant();
         if (await db.Users.AnyAsync(u => u.Email == email))
         {
+            logger.LogWarning("Registration rejected: {Email} already exists", email);
             return Problem("Користувач із такою адресою вже існує", statusCode: 409);
         }
 
@@ -32,6 +37,7 @@ public class AuthController(SmartBiteDbContext db, IConfiguration config) : Cont
         db.Users.Add(user);
         await db.SaveChangesAsync();
 
+        logger.LogInformation("User {UserId} registered", user.Id);
         return new AuthResponse(CreateToken(user), user.Email);
     }
 
@@ -46,9 +52,11 @@ public class AuthController(SmartBiteDbContext db, IConfiguration config) : Cont
                 == PasswordVerificationResult.Failed
         )
         {
+            logger.LogWarning("Failed sign-in for {Email}", email);
             return Problem("Неправильна адреса або пароль", statusCode: 401);
         }
 
+        logger.LogInformation("User {UserId} signed in", user.Id);
         return new AuthResponse(CreateToken(user), user.Email);
     }
 

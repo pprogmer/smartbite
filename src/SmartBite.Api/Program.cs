@@ -4,10 +4,15 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Serilog;
 using SmartBite.Api.Services;
 using SmartBite.Data;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddSerilog(logger => logger.ReadFrom.Configuration(builder.Configuration));
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+builder.Services.AddProblemDetails();
 
 builder
     .Services.AddControllers()
@@ -57,6 +62,8 @@ if (app.Environment.IsDevelopment())
     scope.ServiceProvider.GetRequiredService<SmartBiteDbContext>().Database.Migrate();
 }
 
+app.UseSerilogRequestLogging();
+app.UseExceptionHandler();
 app.UseAuthentication();
 app.UseAuthorization();
 

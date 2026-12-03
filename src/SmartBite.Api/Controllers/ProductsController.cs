@@ -7,7 +7,8 @@ namespace SmartBite.Api.Controllers;
 
 [ApiController]
 [Route("api/products")]
-public class ProductsController(SmartBiteDbContext db) : ControllerBase
+public class ProductsController(SmartBiteDbContext db, ILogger<ProductsController> logger)
+    : ControllerBase
 {
     /// <summary>Products of the user, optionally filtered by part of the name and by category.</summary>
     [HttpGet]
@@ -46,6 +47,11 @@ public class ProductsController(SmartBiteDbContext db) : ControllerBase
         db.Products.Add(product);
         await db.SaveChangesAsync();
 
+        logger.LogInformation(
+            "User {UserId} added product {ProductId}",
+            product.UserId,
+            product.Id
+        );
         return CreatedAtAction(nameof(Get), new { id = product.Id }, ToResponse(product));
     }
 
@@ -60,6 +66,7 @@ public class ProductsController(SmartBiteDbContext db) : ControllerBase
 
         Apply(product, request);
         await db.SaveChangesAsync();
+        logger.LogInformation("User {UserId} changed product {ProductId}", product.UserId, id);
         return ToResponse(product);
     }
 
@@ -74,6 +81,7 @@ public class ProductsController(SmartBiteDbContext db) : ControllerBase
 
         db.Products.Remove(product);
         await db.SaveChangesAsync();
+        logger.LogInformation("User {UserId} deleted product {ProductId}", product.UserId, id);
         return NoContent();
     }
 
@@ -83,7 +91,11 @@ public class ProductsController(SmartBiteDbContext db) : ControllerBase
         return db.Products.SingleOrDefaultAsync(p => p.Id == id && p.UserId == userId);
     }
 
-    private ObjectResult NotFoundProblem() => Problem("Продукт не знайдено", statusCode: 404);
+    private ObjectResult NotFoundProblem()
+    {
+        logger.LogWarning("User {UserId} asked for a missing product", User.GetId());
+        return Problem("Продукт не знайдено", statusCode: 404);
+    }
 
     private static void Apply(Product product, ProductRequest request)
     {

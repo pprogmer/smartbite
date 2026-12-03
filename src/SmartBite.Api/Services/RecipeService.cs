@@ -126,9 +126,11 @@ public class RecipeService(OpenRouterClient openRouter, IOptions<OpenRouterOptio
         return recipe.PerServing.Validate();
     }
 
-    private static bool IsBasic(string name)
-    {
-        var lower = name.ToLowerInvariant();
-        return BasicStems.Any(lower.Contains);
-    }
+    // слово має починатися з основи: "квасолі" містить "солі", але це не сіль
+    private static bool IsBasic(string name) =>
+        name.ToLowerInvariant()
+            .Split(WordSeparators, StringSplitOptions.RemoveEmptyEntries)
+            .Any(word => BasicStems.Any(word.StartsWith));
+
+    private static readonly char[] WordSeparators = [' ', '-', ',', '(', ')'];
 }

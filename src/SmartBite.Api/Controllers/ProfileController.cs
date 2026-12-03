@@ -7,7 +7,8 @@ namespace SmartBite.Api.Controllers;
 
 [ApiController]
 [Route("api/profile")]
-public class ProfileController(SmartBiteDbContext db) : ControllerBase
+public class ProfileController(SmartBiteDbContext db, ILogger<ProfileController> logger)
+    : ControllerBase
 {
     /// <summary>404 means the profile is not filled in yet.</summary>
     [HttpGet]
@@ -38,6 +39,7 @@ public class ProfileController(SmartBiteDbContext db) : ControllerBase
         profile.Goal = request.Goal;
         await db.SaveChangesAsync();
 
+        logger.LogInformation("User {UserId} saved the profile", userId);
         return ToResponse(profile);
     }
 

@@ -8,8 +8,12 @@ namespace SmartBite.Api.Controllers;
 
 [ApiController]
 [Route("api/recipes")]
-public class RecipesController(SmartBiteDbContext db, DiaryService diary, RecipeService recipes)
-    : ControllerBase
+public class RecipesController(
+    SmartBiteDbContext db,
+    DiaryService diary,
+    RecipeService recipes,
+    ILogger<RecipesController> logger
+) : ControllerBase
 {
     /// <summary>A recipe from the selected products that fits the rest of the norm for the date (today by default).</summary>
     [HttpPost("generate")]
@@ -25,6 +29,7 @@ public class RecipesController(SmartBiteDbContext db, DiaryService diary, Recipe
             .ToListAsync(ct);
         if (products.Count != ids.Count)
         {
+            logger.LogWarning("User {UserId} selected products that do not exist", userId);
             return Problem("Деякі з вибраних продуктів не знайдено", statusCode: 404);
         }
 

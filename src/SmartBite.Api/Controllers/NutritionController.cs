@@ -7,7 +7,8 @@ namespace SmartBite.Api.Controllers;
 
 [ApiController]
 [Route("api/nutrition")]
-public class NutritionController(EstimateService estimates) : ControllerBase
+public class NutritionController(EstimateService estimates, ILogger<NutritionController> logger)
+    : ControllerBase
 {
     private const string Unavailable = "Не вдалося оцінити страву. Спробуйте пізніше";
 
@@ -48,6 +49,7 @@ public class NutritionController(EstimateService estimates) : ControllerBase
         var mediaType = bytes is null ? null : EstimateService.DetectImageType(bytes);
         if (mediaType is null)
         {
+            logger.LogWarning("Photo rejected: {Size} bytes, not a JPEG or PNG", photo.Length);
             ModelState.AddModelError(
                 nameof(photo),
                 "Фотографія має бути у форматі JPEG або PNG розміром до 5 МБ"
